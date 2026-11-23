@@ -127,7 +127,8 @@
         static int ShowMenu(QSPListItem *items, int count);
         static int Input(QSPString text, QSP_CHAR *buffer, int maxLen);
         static int ShowImage(QSPString file);
-        static int OpenGame(QSPString file, QSP_BOOL isNewGame);
+        static int OpenGame(QSPString file);
+        static int IncludeGame(QSPString file);
         static int OpenGameStatus(QSPString file);
         static int SaveGameStatus(QSPString file);
         static int Version(QSPString param, QSP_CHAR *buffer, int maxLen);

@@ -57,6 +57,7 @@ void QSPCallbacks::Init(QSPFrame *frame)
     QSPSetCallback(QSP_CALL_SHOWIMAGE, (QSP_CALLBACK)&ShowImage);
     QSPSetCallback(QSP_CALL_SHOWWINDOW, (QSP_CALLBACK)&ShowPane);
     QSPSetCallback(QSP_CALL_OPENGAME, (QSP_CALLBACK)&OpenGame);
+    QSPSetCallback(QSP_CALL_INCLUDEGAME, (QSP_CALLBACK)&IncludeGame);
     QSPSetCallback(QSP_CALL_OPENGAMESTATUS, (QSP_CALLBACK)&OpenGameStatus);
     QSPSetCallback(QSP_CALL_SAVEGAMESTATUS, (QSP_CALLBACK)&SaveGameStatus);
     QSPSetCallback(QSP_CALL_VERSION, (QSP_CALLBACK)&Version);
@@ -331,7 +332,7 @@ int QSPCallbacks::ShowImage(QSPString file)
     return 0;
 }
 
-int QSPCallbacks::OpenGame(QSPString file, QSP_BOOL isNewGame)
+int QSPCallbacks::OpenGame(QSPString file)
 {
     if (m_frame->ToQuit()) return 0;
     wxString fullPath(m_frame->ComposeGamePath(qspToWxString(file)));
@@ -342,9 +343,25 @@ int QSPCallbacks::OpenGame(QSPString file, QSP_BOOL isNewGame)
         void *fileData = (void *)malloc(fileSize);
         if (fileToLoad.Read(fileData, fileSize) == fileSize)
         {
-            if (QSPLoadGameWorldFromData(fileData, fileSize, isNewGame) && isNewGame)
+            if (QSPLoadGameWorldFromData(fileData, fileSize))
                 m_frame->UpdateGamePath(fullPath);
         }
+        free(fileData);
+    }
+    return 0;
+}
+
+int QSPCallbacks::IncludeGame(QSPString file)
+{
+    if (m_frame->ToQuit()) return 0;
+    wxString fullPath(m_frame->ComposeGamePath(qspToWxString(file)));
+    if (wxFileExists(fullPath))
+    {
+        wxFile fileToLoad(fullPath);
+        int fileSize = fileToLoad.Length();
+        void *fileData = (void *)malloc(fileSize);
+        if (fileToLoad.Read(fileData, fileSize) == fileSize)
+            QSPIncludeGameWorldFromData(file, fileData, fileSize);
         free(fileData);
     }
     return 0;

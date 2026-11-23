@@ -722,7 +722,7 @@ void QSPFrame::OpenGameFile(const wxString& fullPath)
         void *fileData = (void *)malloc(fileSize);
         if (fileToLoad.Read(fileData, fileSize) == fileSize)
         {
-            if (QSPLoadGameWorldFromData(fileData, fileSize, QSP_TRUE))
+            if (QSPLoadGameWorldFromData(fileData, fileSize))
             {
                 UpdateGamePath(fullPath);
                 m_isGameOpened = true;

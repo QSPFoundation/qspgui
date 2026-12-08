@@ -127,6 +127,9 @@ msgstr "默认"
 msgid "Internal error!"
 msgstr "内部错误！"
 
+msgid "Out of memory!"
+msgstr "内存不足！"
+
 msgid "Division by zero!"
 msgstr "除以零！"
 

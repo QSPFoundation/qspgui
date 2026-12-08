@@ -1182,7 +1182,8 @@ void QSPFrame::OnInputTextChange(wxCommandEvent& event)
 {
     wxString text(event.GetString());
     m_input->SetText(text, false);
-    QSPSetInputStrText(qspStringFromLen(text.c_str(), text.Length()));
+    if (!QSPSetInputStrText(qspStringFromLen(text.c_str(), text.Length())))
+        ShowError();
 }
 
 void QSPFrame::OnInputTextEnter(wxCommandEvent& WXUNUSED(event))

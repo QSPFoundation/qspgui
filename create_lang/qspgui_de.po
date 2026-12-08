@@ -109,6 +109,9 @@ msgstr "Default"
 msgid "Internal error!"
 msgstr "Interner Fehler!"
 
+msgid "Out of memory!"
+msgstr "Nicht genügend Speicher!"
+
 msgid "Division by zero!"
 msgstr "Dieviedeirt durch 0!"
 

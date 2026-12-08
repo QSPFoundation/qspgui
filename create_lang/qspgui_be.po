@@ -109,6 +109,9 @@ msgstr "Па змаўчанні"
 msgid "Internal error!"
 msgstr "Унутраная памылка!"
 
+msgid "Out of memory!"
+msgstr "Недастаткова памяці!"
+
 msgid "Division by zero!"
 msgstr "Дзяленне на 0!"
 

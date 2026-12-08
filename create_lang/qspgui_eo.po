@@ -109,6 +109,9 @@ msgstr "Defaŭlte"
 msgid "Internal error!"
 msgstr "Interna eraro!"
 
+msgid "Out of memory!"
+msgstr "Mankas memoro!"
+
 msgid "Division by zero!"
 msgstr "Divido je 0!"
 

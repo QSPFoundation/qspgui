@@ -109,6 +109,9 @@ msgstr "За замовчуванням"
 msgid "Internal error!"
 msgstr "Внутрішня помилка!"
 
+msgid "Out of memory!"
+msgstr "Недостатньо пам'яті!"
+
 msgid "Division by zero!"
 msgstr "Ділення на 0!"
 

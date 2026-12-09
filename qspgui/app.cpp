@@ -29,7 +29,8 @@ bool QSPApp::OnInit()
     delete wxLog::SetActiveTarget(new wxLogStderr());
 
     wxInitAllImageHandlers();
-    QSPInit((unsigned int)wxGetUTCTimeMillis().GetLo());
+    if (!QSPInit((unsigned int)wxGetUTCTimeMillis().GetLo()))
+        return false;
     InitUI();
     return true;
 }

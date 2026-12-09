@@ -361,7 +361,7 @@ int QSPCallbacks::IncludeGame(QSPString file)
         int fileSize = fileToLoad.Length();
         void *fileData = (void *)malloc(fileSize);
         if (fileToLoad.Read(fileData, fileSize) == fileSize)
-            QSPIncludeGameWorldFromData(file, fileData, fileSize);
+            QSPIncludeGameWorldFromData(fileData, fileSize);
         free(fileData);
     }
     return 0;

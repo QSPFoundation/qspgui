@@ -61,7 +61,7 @@ if (USE_INSTALLED_WX)
 else()
 	FetchContent_Declare(wxWidgets-custom
 		GIT_REPOSITORY https://github.com/wxWidgets/wxWidgets.git
-		GIT_TAG 5d63efc902e8b29c05ee492ff0c732a929f7b096
+		GIT_TAG 003b09ccf8b0fd4243de10b3a3ee3472a7435cdf
 		#GIT_SHALLOW true # it works only with branch names and tags
 		GIT_PROGRESS true
 		SUBBUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/wxWidgets-download"
@@ -85,6 +85,7 @@ else()
 	set(wxUSE_DEBUGREPORT OFF)
 	set(wxUSE_STC OFF)
 	set(wxUSE_WEBVIEW OFF)
+	set(wxUSE_WAYLAND OFF)
 
 	set(wxBUILD_MONOLITHIC OFF)
 	set(wxBUILD_SAMPLES OFF)

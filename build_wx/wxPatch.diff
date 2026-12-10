@@ -49,10 +49,10 @@ index 969f32c304..c81987e328 100644
      wxHtmlListBoxStyle *m_htmlRendStyle;
  
 diff --git a/src/aui/framemanager.cpp b/src/aui/framemanager.cpp
-index c88e3070da..466c8ba01e 100644
+index 1cefbf6aff..b22e388261 100644
 --- a/src/aui/framemanager.cpp
 +++ b/src/aui/framemanager.cpp
-@@ -2394,6 +2394,7 @@ void wxAuiManager::Update()
+@@ -3445,6 +3445,7 @@ void wxAuiManager::Update()
                  p.window->Refresh();
                  p.window->Update();
              }
@@ -60,7 +60,7 @@ index c88e3070da..466c8ba01e 100644
          }
      }
  
-@@ -3773,6 +3774,13 @@ void wxAuiManager::OnLeftDown(wxMouseEvent& event)
+@@ -5017,6 +5018,13 @@ void wxAuiManager::OnLeftDown(wxMouseEvent& event)
  {
      m_currentDragItem = -1;
  
@@ -75,7 +75,7 @@ index c88e3070da..466c8ba01e 100644
      if (part)
      {
 diff --git a/src/generic/animateg.cpp b/src/generic/animateg.cpp
-index 365ffd0579..52672ef8b4 100644
+index 77480e0938..9c963e7519 100644
 --- a/src/generic/animateg.cpp
 +++ b/src/generic/animateg.cpp
 @@ -174,6 +174,7 @@ void wxGenericAnimationCtrl::Init()
@@ -90,13 +90,13 @@ index 365ffd0579..52672ef8b4 100644
      if (!this->HasFlag(wxAC_NO_AUTORESIZE))
          FitToAnimation();
  
-+    //wxSizeEvent e;
-+    //OnSize(e);
++    wxSizeEvent e;
++    OnSize(e);
 +
      DisplayStaticImage();
  }
  
-@@ -354,18 +358,14 @@ bool wxGenericAnimationCtrl::RebuildBackingStoreUpToFrame(unsigned int frame)
+@@ -355,13 +359,12 @@ bool wxGenericAnimationCtrl::RebuildBackingStoreUpToFrame(unsigned int frame)
  {
      // if we've not created the backing store yet or it's too
      // small, then recreate it
@@ -104,22 +104,17 @@ index 365ffd0579..52672ef8b4 100644
 -           winsz = GetClientSize();
 -    int w = wxMin(sz.GetWidth(), winsz.GetWidth());
 -    int h = wxMin(sz.GetHeight(), winsz.GetHeight());
--
--    if ( !m_backingStore.IsOk() ||
--            m_backingStore.GetWidth() < w || m_backingStore.GetHeight() < h )
 +    wxSize sz = m_animation.GetSize();
-+    int w = sz.GetWidth(), h = sz.GetHeight();
-+    if (!m_backingStore.IsOk() ||
-+        m_backingStore.GetWidth() != w || m_backingStore.GetHeight() != h)
++    int w = sz.GetWidth();
++    int h = sz.GetHeight();
+ 
+     if ( !m_backingStore.IsOk() ||
+-            m_backingStore.GetWidth() < w || m_backingStore.GetHeight() < h )
++            m_backingStore.GetWidth() != w || m_backingStore.GetHeight() != h )
      {
          if (!m_backingStore.Create(w, h))
              return false;
-     }
--
-     wxMemoryDC dc;
-     dc.SelectObject(m_backingStore);
- 
-@@ -496,7 +496,11 @@ void wxGenericAnimationCtrl::DrawCurrentFrame(wxDC& dc)
+@@ -497,7 +500,11 @@ void wxGenericAnimationCtrl::DrawCurrentFrame(wxDC& dc)
      wxASSERT( m_backingStore.IsOk() );
  
      // m_backingStore always contains the current frame
@@ -132,7 +127,7 @@ index 365ffd0579..52672ef8b4 100644
  }
  
  void wxGenericAnimationCtrl::DisposeToBackground()
-@@ -544,7 +548,11 @@ void wxGenericAnimationCtrl::OnPaint(wxPaintEvent& WXUNUSED(event))
+@@ -545,7 +552,11 @@ void wxGenericAnimationCtrl::OnPaint(wxPaintEvent& WXUNUSED(event))
          // NOTE: we draw the bitmap explicitly ignoring the mask (if any);
          //       i.e. we don't want to combine the backing store with the
          //       possibly wrong preexisting contents of the window!
@@ -145,7 +140,7 @@ index 365ffd0579..52672ef8b4 100644
      }
      else
      {
-@@ -605,6 +613,19 @@ void wxGenericAnimationCtrl::OnSize(wxSizeEvent &WXUNUSED(event))
+@@ -606,6 +617,19 @@ void wxGenericAnimationCtrl::OnSize(wxSizeEvent &WXUNUSED(event))
              if (!RebuildBackingStoreUpToFrame(m_currentFrame))
                  Stop();     // in case we are playing
          }
@@ -166,10 +161,10 @@ index 365ffd0579..52672ef8b4 100644
  }
  
 diff --git a/src/generic/scrlwing.cpp b/src/generic/scrlwing.cpp
-index 148722a598..e1b31fe583 100644
+index 864154707d..cab8f6ec28 100644
 --- a/src/generic/scrlwing.cpp
 +++ b/src/generic/scrlwing.cpp
-@@ -536,20 +536,11 @@ void wxScrollHelperBase::HandleOnScroll(wxScrollWinEvent& event)
+@@ -584,11 +584,8 @@ void wxScrollHelperBase::HandleOnScroll(wxScrollWinEvent& event)
          m_win->SetScrollPos(wxVERTICAL, m_yScrollPosition);
      }
  
@@ -183,20 +178,11 @@ index 148722a598..e1b31fe583 100644
      {
          m_targetWindow->ScrollWindow(dx, dy, GetScrollRect());
      }
--#ifdef __WXUNIVERSAL__
--    if (m_win != m_targetWindow)
--    {
--        m_win->Refresh(true, GetScrollRect());
--    }
--#endif // __WXUNIVERSAL__
- }
- 
- int wxScrollHelperBase::CalcScrollInc(wxScrollWinEvent& event)
 diff --git a/src/html/htmlwin.cpp b/src/html/htmlwin.cpp
-index 1f5f138fe9..eaa6db1809 100644
+index 2998ce153c..242f0f6d3d 100644
 --- a/src/html/htmlwin.cpp
 +++ b/src/html/htmlwin.cpp
-@@ -493,7 +493,6 @@ bool wxHtmlWindow::DoSetPage(const wxString& source)
+@@ -512,7 +512,6 @@ bool wxHtmlWindow::DoSetPage(const wxString& source)
      // ...and run the parser on it:
      wxClientDC dc(this);
      dc.SetMapMode(wxMM_TEXT);
@@ -205,32 +191,41 @@ index 1f5f138fe9..eaa6db1809 100644
  
      double pixelScale = 1.0;
 diff --git a/src/html/m_image.cpp b/src/html/m_image.cpp
-index cee2fdfc9d..67980a98ca 100644
+index 7d62979b8e..ce434adc67 100644
 --- a/src/html/m_image.cpp
 +++ b/src/html/m_image.cpp
-@@ -312,6 +312,8 @@ private:
-     wxBitmap           *m_bitmap;
+@@ -314,6 +314,8 @@ public:
+ 
+     virtual void Layout(int w) override;
+ 
++    void UpdateCachedBitmap();
++
+     virtual wxString GetDescription() const override
+     {
+         return wxString::Format("wxHtmlImageCell with bitmap of size %d*%d",
+@@ -326,6 +328,8 @@ private:
      int                 m_align;
+     int                 m_textHeight, m_textDescent;
      int                 m_bmpW, m_bmpH;
 +    wxBitmap            m_cachedBmp;
 +    int                 m_bmpMaxW, m_bmpMaxH;
      bool                m_bmpWpercent:1;
      bool                m_bmpHpresent:1;
      bool                m_showFrame:1;
-@@ -365,6 +367,7 @@ wxHtmlImageCell::wxHtmlImageCell(wxHtmlWindowInterface *windowIface,
-     m_bitmap = nullptr;
+@@ -379,6 +383,7 @@ wxHtmlImageCell::wxHtmlImageCell(const wxHtmlTag& tag,
+     m_showFrame = false;
      m_bmpW   = w;
      m_bmpH   = h;
 +    m_bmpMaxW = m_bmpMaxH = wxDefaultCoord;
      m_align  = align;
-     m_bmpWpercent = wpercent;
-     m_bmpHpresent = hpresent;
-@@ -395,20 +398,21 @@ wxHtmlImageCell::wxHtmlImageCell(wxHtmlWindowInterface *windowIface,
+     m_textHeight = textHeight;
+     m_textDescent = textDescent;
+@@ -421,20 +426,21 @@ wxHtmlImageCell::wxHtmlImageCell(const wxHtmlTag& tag,
                      if ( m_gifDecoder->LoadGIF(*s) == wxGIF_OK )
                      {
                          wxImage img;
 -                        if ( m_gifDecoder->ConvertToImage(0, &img) )
--                            SetImage(img);
+-                            SetImage(wxBitmapBundle(img));
 -
                          readImg = false;
  
@@ -238,20 +233,20 @@ index cee2fdfc9d..67980a98ca 100644
                          {
                              m_gifTimer = new wxGIFTimer(this);
 +                            wxSize sz(m_gifDecoder->GetAnimationSize());
-+                            m_bmpMaxW = sz.GetWidth() / scaleHDPI;
-+                            m_bmpMaxH = sz.GetHeight() / scaleHDPI;
++                            m_bmpMaxW = sz.GetWidth();
++                            m_bmpMaxH = sz.GetHeight();
                              long delay = m_gifDecoder->GetDelay(0);
                              if ( delay == 0 )
                                  delay = 1;
                              m_gifTimer->Start(delay, true);
                          }
 -                        else
-+                        if (m_gifDecoder->ConvertToImage(0, &img)) SetImage(img, scaleHDPI);
++                        if (m_gifDecoder->ConvertToImage(0, &img)) SetImage(wxBitmapBundle(img));
 +                        if (!m_gifDecoder->IsAnimation())
                          {
                              wxDELETE(m_gifDecoder);
                          }
-@@ -430,19 +434,8 @@ wxHtmlImageCell::wxHtmlImageCell(wxHtmlWindowInterface *windowIface,
+@@ -456,18 +462,7 @@ wxHtmlImageCell::wxHtmlImageCell(const wxHtmlTag& tag,
          }
          else // input==nullptr, use "broken image" bitmap
          {
@@ -266,25 +261,25 @@ index cee2fdfc9d..67980a98ca 100644
 -                if ( m_bmpW == wxDefaultCoord ) m_bmpW = 31;
 -                if ( m_bmpH == wxDefaultCoord ) m_bmpH = 33;
 -            }
--            m_bitmap =
--                new wxBitmap(wxArtProvider::GetBitmap(wxART_MISSING_IMAGE));
-+            wxBitmap missBmp(wxArtProvider::GetBitmap(wxART_MISSING_IMAGE));
-+            SetImage(missBmp.ConvertToImage());
+-            m_bitmapBundle = wxArtProvider::GetBitmapBundle(wxART_MISSING_IMAGE);
++            SetImage(wxArtProvider::GetBitmapBundle(wxART_MISSING_IMAGE));
          }
      }
      //else: ignore the 0-sized images used sometimes on the Web pages
-@@ -460,14 +453,26 @@ void wxHtmlImageCell::SetImage(const wxImage& img, double scaleHDPI)
-         ww = img.GetWidth();
-         hh = img.GetHeight();
- 
--        if ( m_bmpW == wxDefaultCoord)
--            m_bmpW = ww / scaleHDPI;
--        if ( m_bmpH == wxDefaultCoord)
--            m_bmpH = hh / scaleHDPI;
+@@ -478,12 +473,25 @@ void wxHtmlImageCell::SetImage(const wxBitmapBundle& bundle)
+ {
+     if ( bundle.IsOk() )
+     {
+-        m_bitmapBundle = bundle;
+         wxSize sz = bundle.GetDefaultSize();
+-        if ( m_bmpW == wxDefaultCoord )
+-            m_bmpW = sz.GetWidth();
+-        if ( m_bmpH == wxDefaultCoord )
+-            m_bmpH = sz.GetHeight();
 +        if (m_bmpMaxW == wxDefaultCoord)
-+            m_bmpMaxW = ww / scaleHDPI;
++            m_bmpMaxW = sz.GetWidth();
 +        if (m_bmpMaxH == wxDefaultCoord)
-+            m_bmpMaxH = hh / scaleHDPI;
++            m_bmpMaxH = sz.GetHeight();
 +        if (m_bmpW == wxDefaultCoord && m_bmpH == wxDefaultCoord)
 +        {
 +            m_bmpW = m_bmpMaxW;
@@ -294,125 +289,87 @@ index cee2fdfc9d..67980a98ca 100644
 +            m_bmpW = m_bmpMaxW * m_bmpH / m_bmpMaxH;
 +        else if (m_bmpH == wxDefaultCoord)
 +            m_bmpH = m_bmpMaxH * m_bmpW / m_bmpMaxW;
- 
-         // On a Mac retina screen, we might have found a @2x version of the image,
-         // so specify this scale factor.
--        m_bitmap = new wxBitmap(img, -1, scaleHDPI);
-+        if (ww == m_bmpMaxW && hh == m_bmpMaxH)
-+            m_bitmap = new wxBitmap(img, -1, scaleHDPI);
++
++        if (sz.GetWidth() == m_bmpMaxW && sz.GetHeight() == m_bmpMaxH)
++            m_bitmapBundle = bundle;
 +        else
-+            m_bitmap = new wxBitmap(img.Size(wxSize(m_bmpMaxW, m_bmpMaxH), wxPoint(0, 0)), -1, scaleHDPI);
++            m_bitmapBundle = wxBitmapBundle(bundle.GetBitmap(sz).ConvertToImage().Size(wxSize(m_bmpMaxW, m_bmpMaxH), wxPoint(0, 0)));
      }
- #endif
  }
-@@ -492,7 +497,6 @@ void wxHtmlImageCell::AdvanceAnimation(wxTimer *timer)
-     if (m_nCurrFrame == m_gifDecoder->GetFrameCount())
-         m_nCurrFrame = 0;
  
--    if ( m_physX == wxDefaultCoord )
-     {
-         m_physX = m_physY = 0;
-         for (wxHtmlCell *cell = this; cell; cell = cell->GetParent())
-@@ -511,18 +515,24 @@ void wxHtmlImageCell::AdvanceAnimation(wxTimer *timer)
+@@ -515,20 +523,20 @@ void wxHtmlImageCell::AdvanceAnimation(wxTimer *timer)
+     if ( win->GetClientRect().Intersects(rect) &&
           m_gifDecoder->ConvertToImage(m_nCurrFrame, &img) )
      {
- #if !defined(__WXMSW__) || wxUSE_WXDIB
 -        if ( m_gifDecoder->GetFrameSize(m_nCurrFrame) != wxSize(m_Width, m_Height) ||
--             m_gifDecoder->GetFramePosition(m_nCurrFrame) != wxPoint(0, 0) )
-+        if (m_gifDecoder->GetFramePosition(m_nCurrFrame) != wxPoint(0, 0))
++        if ( m_gifDecoder->GetFrameSize(m_nCurrFrame) != wxSize(m_bmpMaxW, m_bmpMaxH) ||
+              m_gifDecoder->GetFramePosition(m_nCurrFrame) != wxPoint(0, 0) )
          {
--            wxBitmap bmp(img);
-+            wxBitmap bmp(img.Size(wxSize(m_bmpMaxW, m_bmpMaxH), m_gifDecoder->GetFramePosition(m_nCurrFrame)));
+-            wxBitmap frameBmp(img);
+-            wxBitmap curBmp = m_bitmapBundle.GetBitmap(wxSize(m_Width, m_Height));
++            wxBitmap frameBmp(img.Size(wxSize(m_bmpMaxW, m_bmpMaxH), m_gifDecoder->GetFramePosition(m_nCurrFrame)));
++            wxBitmap curBmp = m_bitmapBundle.GetBitmap(wxSize(m_bmpMaxW, m_bmpMaxH));
              wxMemoryDC dc;
-             dc.SelectObject(*m_bitmap);
--            dc.DrawBitmap(bmp, m_gifDecoder->GetFramePosition(m_nCurrFrame),
+             dc.SelectObject(curBmp);
+-            dc.DrawBitmap(frameBmp, m_gifDecoder->GetFramePosition(m_nCurrFrame),
 -                          true /* use mask */);
-+            dc.DrawBitmap(bmp, 0, 0, true);
++            dc.DrawBitmap(frameBmp, 0, 0, true);
+             dc.SelectObject(wxNullBitmap);
+             m_bitmapBundle = wxBitmapBundle(curBmp);
          }
          else
- #endif
-             SetImage(img);
-+
-+        if (m_Width > 0 && m_Height > 0)
-+        {
-+            if (m_bitmap->GetWidth() == m_Width && m_bitmap->GetHeight() == m_Height)
-+                m_cachedBmp = *m_bitmap;
-+            else
-+                m_cachedBmp = wxBitmap(m_bitmap->ConvertToImage().Scale(m_Width, m_Height));
-+        }
+             SetImage(wxBitmapBundle(img));
++        UpdateCachedBitmap();
          win->Refresh(img.HasMask(), &rect);
      }
  
-@@ -549,6 +559,15 @@ void wxHtmlImageCell::Layout(int w)
+@@ -539,6 +547,20 @@ void wxHtmlImageCell::AdvanceAnimation(wxTimer *timer)
+ }
+ #endif
+ 
++void wxHtmlImageCell::UpdateCachedBitmap()
++{
++    if (m_bitmapBundle.IsOk() && m_Width > 0 && m_Height > 0)
++    {
++        wxBitmap bmp = m_bitmapBundle.GetBitmap(wxSize(m_bmpMaxW, m_bmpMaxH));
++        if (bmp.GetWidth() == m_Width && bmp.GetHeight() == m_Height)
++            m_cachedBmp = bmp;
++        else
++            m_cachedBmp = wxBitmap(bmp.ConvertToImage().Scale(m_Width, m_Height));
++    }
++    else
++        m_cachedBmp = wxNullBitmap;
++}
++
+ void wxHtmlImageCell::Layout(int w)
+ {
+     if (m_bmpWpercent)
+@@ -558,6 +580,9 @@ void wxHtmlImageCell::Layout(int w)
          m_Width  = static_cast<int>(m_scale*m_bmpW);
          m_Height = static_cast<int>(m_scale*m_bmpH);
      }
 +    if (m_Width < 0) m_Width = 0;
 +    if (m_Height < 0) m_Height = 0;
-+    if (m_bitmap && m_Width > 0 && m_Height > 0)
-+    {
-+        if (m_bitmap->GetWidth() == m_Width && m_bitmap->GetHeight() == m_Height)
-+            m_cachedBmp = *m_bitmap;
-+        else
-+            m_cachedBmp = wxBitmap(m_bitmap->ConvertToImage().Scale(m_Width, m_Height));
-+    }
++    UpdateCachedBitmap();
  
      switch (m_align)
      {
-@@ -589,49 +608,9 @@ void wxHtmlImageCell::Draw(wxDC& dc, int x, int y,
-         dc.SetBrush(*wxTRANSPARENT_BRUSH);
-         dc.SetPen(*wxBLACK_PEN);
-         dc.DrawRectangle(x + m_PosX, y + m_PosY, m_Width, m_Height);
--        x++;
--        y++;
--    }
--    if ( m_bitmap && m_Width && m_Height )
--    {
--        // We add in the scaling from the desired bitmap width
--        // and height, so we only do the scaling once.
--        double imageScaleX = 1.0;
--        double imageScaleY = 1.0;
--
--        // Optimisation for Windows: WIN32 scaling for window DCs is very poor,
--        // so unless we're using a printer DC, do the scaling ourselves.
--#if defined(__WXMSW__) && wxUSE_IMAGE
--        if (m_Width != m_bitmap->GetWidth()
--    #if wxUSE_PRINTING_ARCHITECTURE
--            && !dc.IsKindOf(CLASSINFO(wxPrinterDC))
--    #endif
--           )
--        {
--            wxImage image(m_bitmap->ConvertToImage());
--            if (image.HasMask())
--            {
--                // Convert the mask to an alpha channel or scaling won't work correctly
--                image.InitAlpha();
--            }
--            image.Rescale(m_Width, m_Height, wxIMAGE_QUALITY_HIGH);
--            (*m_bitmap) = wxBitmap(image);
--        }
--#endif
--
--        if (m_Width != m_bitmap->GetLogicalWidth())
--            imageScaleX = (double) m_Width / (double) m_bitmap->GetLogicalWidth();
--        if (m_Height != m_bitmap->GetLogicalHeight())
--            imageScaleY = (double) m_Height / (double) m_bitmap->GetLogicalHeight();
--
--        double us_x, us_y;
--        dc.GetUserScale(&us_x, &us_y);
--        dc.SetUserScale(us_x * imageScaleX, us_y * imageScaleY);
--
--        dc.DrawBitmap(*m_bitmap, (int) ((x + m_PosX) / (imageScaleX)),
--                                 (int) ((y + m_PosY) / (imageScaleY)), true);
--        dc.SetUserScale(us_x, us_y);
+@@ -599,11 +624,8 @@ void wxHtmlImageCell::Draw(wxDC& dc, int x, int y,
+         x++;
+         y++;
      }
+-    if ( m_bitmapBundle.IsOk() && m_Width > 0 && m_Height > 0 )
+-    {
+-        wxBitmap bmp = m_bitmapBundle.GetBitmap(wxSize(m_Width, m_Height));
+-        dc.DrawBitmap(bmp, x + m_PosX, y + m_PosY, true);
+-    }
 +    if (m_cachedBmp.IsOk())
 +        dc.DrawBitmap(m_cachedBmp, x + m_PosX, y + m_PosY, true);
  }
  
  wxHtmlLinkInfo *wxHtmlImageCell::GetLink( int x, int y ) const
 diff --git a/src/html/m_links.cpp b/src/html/m_links.cpp
-index f9e197f31e..963c2439a0 100644
+index 6a465b965b..bab13ae2f2 100644
 --- a/src/html/m_links.cpp
 +++ b/src/html/m_links.cpp
 @@ -81,7 +81,8 @@ TAG_HANDLER_BEGIN(A, "A")
@@ -426,7 +383,7 @@ index f9e197f31e..963c2439a0 100644
              m_WParser->SetLink(wxHtmlLinkInfo(href, target));
  
 diff --git a/src/html/winpars.cpp b/src/html/winpars.cpp
-index 07bc8ef592..dc0ec1310c 100644
+index a6062809a1..dc67b9602b 100644
 --- a/src/html/winpars.cpp
 +++ b/src/html/winpars.cpp
 @@ -47,6 +47,7 @@ wxHtmlWinParser::wxHtmlWinParser(wxHtmlWindowInterface *wndIface)
@@ -437,7 +394,7 @@ index 07bc8ef592..dc0ec1310c 100644
  
      {
          int i, j, k, l, m;
-@@ -193,7 +194,6 @@ void wxHtmlWinParser::InitParser(const wxString& source)
+@@ -192,7 +193,6 @@ void wxHtmlWinParser::InitParser(const wxString& source)
  
      m_UseLink = false;
      m_Link = wxHtmlLinkInfo( wxEmptyString );
@@ -445,40 +402,58 @@ index 07bc8ef592..dc0ec1310c 100644
  
      // if an HTML window interface is connected to this parser,
      // then use its control background color and the system
-@@ -257,36 +257,6 @@ wxFSFile *wxHtmlWinParser::OpenURL(wxHtmlURLType type,
+@@ -259,45 +259,6 @@ wxObject* wxHtmlWinParser::GetProduct()
+     return top;
+ }
+ 
+-static wxString wxResolveHtmlURL(const wxFileSystem *fs, const wxString& url)
+-{
+-    wxURI current(url);
+-    wxString fullurl = current.BuildUnescapedURI();
+-
+-    if ( !current.IsRelative() || !fs )
+-        return fullurl;
+-
+-    wxString basepath = fs->GetPath();
+-    if ( basepath.empty() )
+-        return fullurl;
+-
+-    if ( current.GetPath().StartsWith(wxT("/")) &&
+-         basepath.Find(wxT('#')) != wxNOT_FOUND )
+-    {
+-        return basepath.Left(wxFindFileSystemRightLocationStart(basepath)) +
+-               fullurl;
+-    }
+-
+-    wxURI base(basepath);
+-
+-    if ( !base.IsReference() )
+-    {
+-        wxURI path(fullurl);
+-        path.Resolve(base);
+-        return path.BuildUnescapedURI();
+-    }
+-
+-    // ... or force such addition if not included already
+-    if ( !current.GetPath().Contains(base.GetPath()) )
+-    {
+-        basepath += fullurl;
+-        wxURI connected(basepath);
+-        fullurl = connected.BuildUnescapedURI();
+-    }
+-
+-    return fullurl;
+-}
+-
+ wxFSFile *wxHtmlWinParser::OpenURL(wxHtmlURLType type,
+                                    const wxString& url) const
+ {
+@@ -306,7 +267,7 @@ wxFSFile *wxHtmlWinParser::OpenURL(wxHtmlURLType type,
+     wxHtmlOpeningStatus status = wxHTML_OPEN;
      for (;;)
      {
-         wxString myfullurl(myurl);
--
--        // consider url as absolute path first
--        wxURI current(myurl);
--        myfullurl = current.BuildUnescapedURI();
--
--        // if not absolute then ...
--        if( current.IsRelative() )
--        {
--            wxString basepath = GetFS()->GetPath();
--            wxURI base(basepath);
--
--            // ... try to apply base path if valid ...
--            if( !base.IsReference() )
--            {
--                wxURI path(myfullurl);
--                path.Resolve( base );
--                myfullurl = path.BuildUnescapedURI();
--            }
--            else
--            {
--                // ... or force such addition if not included already
--                if( !current.GetPath().Contains(base.GetPath()) )
--                {
--                    basepath += myurl;
--                    wxURI connected( basepath );
--                    myfullurl = connected.BuildUnescapedURI();
--                }
--            }
--        }
--
-         wxString redirect;
-         status = m_windowInterface->OnHTMLOpeningURL(type, myfullurl, &redirect);
-         if ( status != wxHTML_REDIRECT )
+-        myfullurl = wxResolveHtmlURL(GetFS(), myurl);
++        myfullurl = myurl;
+ 
+         if ( !m_windowInterface )
+             break;

@@ -17,62 +17,79 @@
 
 #include "listbox.h"
 #include "comtools.h"
+#include <wx/wupdlock.h>
+#include <algorithm>
+#include <cmath>
 
-wxIMPLEMENT_CLASS(QSPListBox, wxHtmlListBox);
-
-BEGIN_EVENT_TABLE(QSPListBox, wxHtmlListBox)
-    EVT_MOTION(QSPListBox::OnMouseMove)
-    EVT_LEFT_DOWN(QSPListBox::OnMouseClick)
-    EVT_CHAR(QSPListBox::OnChar)
-    EVT_KEY_UP(QSPListBox::OnKeyUp)
-    EVT_MOUSEWHEEL(QSPListBox::OnMouseWheel)
-END_EVENT_TABLE()
-
-wxHtmlOpeningStatus QSPListBox::OnHTMLOpeningURL(wxHtmlURLType WXUNUSED(type), const wxString& url, wxString *redirect) const
+namespace
 {
-    if (m_pathProvider)
-    {
-        wxString resourceUrl(QSPTools::GetGameResourceURL(*m_pathProvider, url));
-        if (resourceUrl.IsEmpty()) return wxHTML_BLOCK;
-        if (resourceUrl == url) return wxHTML_OPEN;
-        *redirect = resourceUrl;
-        return wxHTML_REDIRECT;
-    }
-    return wxHTML_OPEN;
+    const int ANIMATION_TICK_MS = 20;
 }
 
-QSPListBox::QSPListBox(wxWindow *parent, wxWindowID id, ListBoxType type) : wxHtmlListBox(parent, id, wxDefaultPosition, wxDefaultSize, wxNO_BORDER)
+QSPListBox::QSPListBox(wxWindow *parent, wxWindowID id, ListBoxType type) :
+    wxVListBox(parent, id, wxDefaultPosition, wxDefaultSize, wxNO_BORDER),
+    m_container(*this)
 {
+    m_layoutWidth = -1;
+    m_pathProvider = NULL;
     m_type = type;
     m_toUseHtml = false;
     m_toShowNums = false;
     m_font = *wxNORMAL_FONT;
-    m_pathProvider = NULL;
-    wxString commonPart(wxString::Format(
-        wxT("<META HTTP-EQUIV = \"Content-Type\" CONTENT = \"text/html; charset=%s\">")
-        wxT("<FONT COLOR = #%%%%s><TABLE CELLSPACING = 4 CELLPADDING = 0><TR>%%s</TR></TABLE></FONT>"),
-        wxFontMapper::GetEncodingName(wxLocale::GetSystemEncoding()).wx_str()
-    ));
-    m_outFormat = wxString::Format(commonPart, wxT("<TD WIDTH = 100%%>%s</TD>"));
-    m_outFormatNums = wxString::Format(commonPart, wxT("<TD>[%ld]</TD><TD WIDTH = 100%%>%s</TD>"));
-    m_outFormatImage = wxString::Format(commonPart, wxT("<TD><IMG SRC=\"%s\"></TD><TD WIDTH = 100%%>%s</TD>"));
-    m_outFormatImageNums = wxString::Format(commonPart, wxT("<TD>[%ld]</TD><TD><IMG SRC=\"%s\"></TD><TD WIDTH = 100%%>%s</TD>"));
-    wxString fontName(m_font.GetFaceName());
-    SetStandardFonts(m_font.GetPointSize(), fontName, fontName);
+    m_linkColor = wxColour(0, 0, 0xFF);
+    m_animationTimer.SetOwner(this);
     SetSelectionBackground(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT));
+
+    Bind(wxEVT_MOTION, &QSPListBox::OnMouseMove, this);
+    Bind(wxEVT_LEFT_DOWN, &QSPListBox::OnMouseClick, this);
+    Bind(wxEVT_CHAR, &QSPListBox::OnChar, this);
+    Bind(wxEVT_KEY_UP, &QSPListBox::OnKeyUp, this);
+    Bind(wxEVT_MOUSEWHEEL, &QSPListBox::OnMouseWheel, this);
+    Bind(wxEVT_SIZE, &QSPListBox::OnSize, this);
+    Bind(wxEVT_DPI_CHANGED, &QSPListBox::OnDPIChanged, this);
+    Bind(wxEVT_TIMER, &QSPListBox::OnAnimationTimer, this);
+
+    ResetItems();
 }
 
-void QSPListBox::SetStandardFonts(int size, const wxString& normal_face, const wxString& fixed_face)
+QSPListBox::~QSPListBox()
 {
-    CreateHTMLParser();
-    m_htmlParser->SetStandardFonts(size, normal_face, fixed_face);
-    RefreshUI();
+    m_animationTimer.Stop();
+    m_items.clear();
+}
+
+void QSPListBox::SetPathProvider(PathProvider *provider)
+{
+    m_pathProvider = provider;
+    m_container.SetPathProvider(provider);
+}
+
+double QSPListBox::GetScale() const
+{
+    return QSPLiteContainer::GetScale(*this);
+}
+
+float QSPListBox::GetLayoutWidth() const
+{
+    return static_cast<float>(std::max(GetClientSize().x, 1) / GetScale());
+}
+
+litehtml::position QSPListBox::GetViewport() const
+{
+    return litehtml::position(0.0f, 0.0f, GetLayoutWidth(), static_cast<float>(GetClientSize().y / GetScale()));
+}
+
+void QSPListBox::ResetItems()
+{
+    m_items.clear();
+    m_container.SetDefaultFont(m_font.GetFaceName(), QSPLiteContainer::GetFontSizeInPixels(*this, m_font, GetScale()));
 }
 
 void QSPListBox::RefreshUI()
 {
-    wxON_BLOCK_EXIT_THIS0(QSPListBox::Thaw);
-    Freeze();
+    wxWindowUpdateLocker locker(this);
+    ResetItems();
+    SetItemCount(GetItemCount());
     RefreshAll();
 }
 
@@ -95,8 +112,8 @@ void QSPListBox::EndItems()
     {
         m_images = m_newImages;
         m_descs = m_newDescs;
-        wxON_BLOCK_EXIT_THIS0(QSPListBox::Thaw);
-        Freeze();
+        wxWindowUpdateLocker locker(this);
+        ResetItems();
         count = m_descs.GetCount();
         SetItemCount(count);
         RefreshAll();
@@ -124,61 +141,80 @@ void QSPListBox::SetToShowNums(bool toShow)
 
 void QSPListBox::SetTextFont(const wxFont& font)
 {
-    int fontSize = font.GetPointSize();
-    wxString fontName(font.GetFaceName());
-    if (!m_font.GetFaceName().IsSameAs(fontName, false) || m_font.GetPointSize() != fontSize)
+    if (!m_font.GetFaceName().IsSameAs(font.GetFaceName(), false) || m_font.GetPointSize() != font.GetPointSize())
     {
         m_font = font;
-        SetStandardFonts(fontSize, fontName, fontName);
+        RefreshUI();
     }
 }
 
 void QSPListBox::SetLinkColor(const wxColour& clr)
 {
-    CreateHTMLParser();
-    m_htmlParser->SetLinkColor(clr);
+    m_linkColor = clr;
     RefreshUI();
 }
 
-const wxColour& QSPListBox::GetLinkColor() const
+wxString QSPListBox::GetItemHtml(size_t n) const
 {
-    CreateHTMLParser();
-    return m_htmlParser->GetLinkColor();
-}
-
-void QSPListBox::CreateHTMLParser() const
-{
-    if (!m_htmlParser)
-    {
-        QSPListBox *self = wxConstCast(this, QSPListBox);
-        self->m_htmlParser = new wxHtmlWinParser(self);
-        m_htmlParser->SetDC(new wxClientDC(self));
-        m_htmlParser->SetFS(&self->m_filesystem);
-        #if !wxUSE_UNICODE
-            m_htmlParser->SetInputEncoding(wxLocale::GetSystemEncoding());
-        #endif
-        m_htmlParser->SetStandardFonts();
-    }
-}
-
-wxString QSPListBox::OnGetItem(size_t n) const
-{
-    wxString color(QSPTools::GetHexColor(GetForegroundColour()));
     wxString text(QSPTools::HtmlizeWhitespaces(m_toUseHtml ? m_descs[n] : QSPTools::ProceedAsPlain(m_descs[n])));
+    wxString cells;
     if (m_toShowNums && n < 9)
+        cells << wxString::Format(wxT("<td>[%d]</td>"), (int)(n + 1));
+    if (!m_images[n].IsEmpty())
+        cells << wxT("<td><img src=\"") << m_images[n] << wxT("\"></td>");
+    cells << wxT("<td width=\"100%\">") << text << wxT("</td>");
+    return wxT("<table cellspacing=\"4\" cellpadding=\"0\"><tr>") + cells + wxT("</tr></table>");
+}
+
+litehtml::document *QSPListBox::GetDocument(size_t n, bool isSelected) const
+{
+    if (n >= m_descs.GetCount()) return NULL;
+    if (m_items.size() != m_descs.GetCount()) m_items.assign(m_descs.GetCount(), Item());
+
+    Item& item = m_items[n];
+    if (item.document && item.isSelected != isSelected) item.document.reset();
+    if (!item.document)
     {
-        if (m_images[n].IsEmpty())
-            return wxString::Format(m_outFormatNums, color.wx_str(), n + 1, text.wx_str());
-        else
-            return wxString::Format(m_outFormatImageNums, color.wx_str(), n + 1, m_images[n].wx_str(), text.wx_str());
+        item.isSelected = isSelected;
+        wxColour color(isSelected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT) : GetForegroundColour());
+        wxString style(wxString::Format(
+            wxT("body{margin:0;color:#%s}")
+            wxT("a{color:#%s}")
+            wxT("a.plain{text-decoration:none}")
+            wxT("th{text-align:center}")
+            wxT("hr{color:gray}"),
+            QSPTools::GetHexColor(color), QSPTools::GetHexColor(isSelected ? color : m_linkColor)));
+        item.document = litehtml::document::createFromString(GetItemHtml(n).utf8_string(), &m_container,
+            std::string(litehtml::master_css) + style.utf8_string());
+        item.document->render(GetLayoutWidth());
     }
-    else
-    {
-        if (m_images[n].IsEmpty())
-            return wxString::Format(m_outFormat, color.wx_str(), text.wx_str());
-        else
-            return wxString::Format(m_outFormatImage, color.wx_str(), m_images[n].wx_str(), text.wx_str());
-    }
+    return item.document.get();
+}
+
+wxCoord QSPListBox::OnMeasureItem(size_t n) const
+{
+    const litehtml::document *document = GetDocument(n, IsSelected(n));
+    if (!document) return 1;
+    return std::max(static_cast<wxCoord>(std::ceil(static_cast<float>(document->height()) * GetScale())), 1);
+}
+
+void QSPListBox::OnDrawItem(wxDC& dc, const wxRect& rect, size_t n) const
+{
+    litehtml::document *document = GetDocument(n, IsSelected(n));
+    if (!document) return;
+
+    std::unique_ptr<wxGraphicsContext> gc(QSPLiteContainer::GetRenderer()->CreateContextFromUnknownDC(dc));
+    if (!gc) return;
+
+    double scale = GetScale();
+    gc->Clip(rect.x, rect.y, rect.width, rect.height);
+    gc->Translate(rect.x, rect.y);
+    gc->Scale(scale, scale);
+    litehtml::position clip(0.0f, 0.0f, static_cast<float>(rect.width / scale + 1), static_cast<float>(rect.height / scale + 1));
+    document->draw(reinterpret_cast<litehtml::uint_ptr>(gc.get()), 0.0f, 0.0f, &clip);
+
+    if (m_container.HasAnimations() && !m_animationTimer.IsRunning())
+        const_cast<wxTimer&>(m_animationTimer).Start(ANIMATION_TICK_MS);
 }
 
 void QSPListBox::OnMouseMove(wxMouseEvent& event)
@@ -223,4 +259,31 @@ void QSPListBox::OnMouseWheel(wxMouseEvent& event)
     event.Skip();
     if (wxFindWindowAtPoint(wxGetMousePosition()) != this)
         event.ResumePropagation(wxEVENT_PROPAGATE_MAX);
+}
+
+void QSPListBox::OnSize(wxSizeEvent& event)
+{
+    event.Skip();
+    int width = GetClientSize().x;
+    if (width != m_layoutWidth)
+    {
+        m_layoutWidth = width;
+        m_items.clear();
+        SetItemCount(GetItemCount());
+        RefreshAll();
+    }
+}
+
+void QSPListBox::OnDPIChanged(wxDPIChangedEvent& event)
+{
+    event.Skip();
+    RefreshUI();
+}
+
+void QSPListBox::OnAnimationTimer(wxTimerEvent& WXUNUSED(event))
+{
+    if (!m_container.HasAnimations())
+        m_animationTimer.Stop();
+    else if (m_container.AdvanceAnimations())
+        Refresh();
 }

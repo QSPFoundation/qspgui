@@ -19,8 +19,9 @@
     #define LISTBOX_H
 
     #include <wx/wx.h>
-    #include <wx/fontmap.h>
-    #include <wx/htmllbox.h>
+    #include <wx/vlbox.h>
+    #include <vector>
+    #include "lite/lite_container.h"
     #include "pathprovider.h"
 
     enum ListBoxType
@@ -29,23 +30,20 @@
         LB_EXTENDED
     };
 
-    class QSPListBox : public wxHtmlListBox
+    // Every item is a small litehtml document
+    class QSPListBox : public wxVListBox, private QSPLiteHost
     {
-        DECLARE_CLASS(QSPListBox)
-        DECLARE_EVENT_TABLE()
     public:
         // C-tors / D-tor
         QSPListBox(wxWindow *parent, wxWindowID id, ListBoxType type = LB_NORMAL);
+        ~QSPListBox() override;
 
         // Methods
-        void SetStandardFonts(int size = -1,
-            const wxString& normal_face = wxEmptyString,
-            const wxString& fixed_face = wxEmptyString);
         void RefreshUI();
         void BeginItems();
         void AddItem(const wxString& image, const wxString& desc);
         void EndItems();
-        void SetPathProvider(PathProvider *provider) { m_pathProvider = provider; }
+        void SetPathProvider(PathProvider *provider);
 
         // Accessors
         void SetIsHtml(bool isHtml);
@@ -53,12 +51,28 @@
         void SetTextFont(const wxFont& font);
         wxFont GetTextFont() const { return m_font; }
         void SetLinkColor(const wxColour& clr);
-        const wxColour& GetLinkColor() const;
+        const wxColour& GetLinkColor() const { return m_linkColor; }
     protected:
+        // The document is rebuilt when the selection changes, the colors depend on it
+        struct Item
+        {
+            litehtml::document::ptr document;
+            bool isSelected;
+        };
+
+        // QSPLiteHost
+        void OnLinkClicked(const wxString& WXUNUSED(href)) override {}
+        void OnCursorChanged(bool WXUNUSED(isLink)) override {}
+        litehtml::position GetViewport() const override;
+
         // Internal methods
-        virtual wxString OnGetItem(size_t n) const;
-        virtual wxHtmlOpeningStatus OnHTMLOpeningURL(wxHtmlURLType type, const wxString& url, wxString *redirect) const;
-        void CreateHTMLParser() const;
+        void OnDrawItem(wxDC& dc, const wxRect& rect, size_t n) const override;
+        wxCoord OnMeasureItem(size_t n) const override;
+        double GetScale() const;
+        float GetLayoutWidth() const;
+        litehtml::document *GetDocument(size_t n, bool isSelected) const;
+        wxString GetItemHtml(size_t n) const;
+        void ResetItems();
 
         // Events
         void OnMouseMove(wxMouseEvent& event);
@@ -66,17 +80,21 @@
         void OnChar(wxKeyEvent& event);
         void OnKeyUp(wxKeyEvent& event);
         void OnMouseWheel(wxMouseEvent& event);
+        void OnSize(wxSizeEvent& event);
+        void OnDPIChanged(wxDPIChangedEvent& event);
+        void OnAnimationTimer(wxTimerEvent& event);
 
         // Fields
+        mutable QSPLiteContainer m_container;
+        mutable std::vector<Item> m_items;
+        wxTimer m_animationTimer;
+        int m_layoutWidth;
         PathProvider *m_pathProvider;
-        wxString m_outFormat;
-        wxString m_outFormatNums;
-        wxString m_outFormatImage;
-        wxString m_outFormatImageNums;
         ListBoxType m_type;
         bool m_toUseHtml;
         bool m_toShowNums;
         wxFont m_font;
+        wxColour m_linkColor;
         wxArrayString m_images;
         wxArrayString m_descs;
         wxArrayString m_newImages;

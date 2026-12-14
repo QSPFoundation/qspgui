@@ -21,7 +21,7 @@
 wxIMPLEMENT_CLASS(QSPInputDlg, wxDialog);
 
 BEGIN_EVENT_TABLE(QSPInputDlg, wxDialog)
-    EVT_HTML_LINK_CLICKED(ID_INPUT_DESC, QSPInputDlg::OnLinkClicked)
+    EVT_QSP_LINK_CLICKED(ID_INPUT_DESC, QSPInputDlg::OnLinkClicked)
     EVT_INIT_DIALOG(QSPInputDlg::OnInitDialog)
 END_EVENT_TABLE()
 
@@ -90,18 +90,11 @@ void QSPInputDlg::OnInitDialog(wxInitDialogEvent& WXUNUSED(event))
     Center();
 }
 
-void QSPInputDlg::OnLinkClicked(wxHtmlLinkEvent& event)
+void QSPInputDlg::OnLinkClicked(QSPLinkEvent& event)
 {
-    wxString href;
-    wxHtmlLinkInfo info(event.GetLinkInfo());
-    if (info.GetEvent()->LeftUp())
-    {
-        href = info.GetHref();
-        if (href.StartsWith(wxT("#")))
-            m_desc->ScrollToAnchor(href);
-        else
-            QSPTools::LaunchDefaultBrowser(href);
-    }
+    wxString href(event.GetHref());
+    if (href.StartsWith(wxT("#")))
+        m_desc->ScrollToAnchor(href);
     else
-        event.Skip();
+        QSPTools::LaunchDefaultBrowser(href);
 }

@@ -269,10 +269,7 @@ void QSPTextBox::OnLinkClicked(const wxString& href)
 {
     // The handlers may change the text, so the document must not be in use
     CallAfter([this, href] {
-        wxMouseEvent mouseEvent(wxEVT_LEFT_UP);
-        wxHtmlLinkInfo info(href);
-        info.SetEvent(&mouseEvent);
-        wxHtmlLinkEvent event(GetId(), info);
+        QSPLinkEvent event(wxEVT_QSP_LINK_CLICKED, GetId(), href);
         event.SetEventObject(this);
         HandleWindowEvent(event);
     });

@@ -20,11 +20,11 @@
 
     #include <wx/wx.h>
     #include <wx/scrolwin.h>
-    #include <wx/html/htmlwin.h>
     #include "lite/lite_container.h"
     #include "pathprovider.h"
+    #include "linkevent.h"
 
-    // Shows the HTML text with litehtml, links are reported as wxHtmlLinkEvent
+    // Shows the HTML text with litehtml, links are reported as QSPLinkEvent
     class QSPTextBox : public wxScrolledCanvas, private QSPLiteHost
     {
     public:

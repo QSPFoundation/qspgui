@@ -51,7 +51,7 @@
     protected:
         // Events
         void OnInitDialog(wxInitDialogEvent& event);
-        void OnLinkClicked(wxHtmlLinkEvent& event);
+        void OnLinkClicked(QSPLinkEvent& event);
 
         // Fields
         QSPTextBox *m_desc;

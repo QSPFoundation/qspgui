@@ -56,7 +56,7 @@ FetchContent_Declare(qsp-custom
 FetchContent_MakeAvailable(qsp-custom)
 
 if (USE_INSTALLED_WX)
-	find_package(wxWidgets REQUIRED base core adv aui html net)
+	find_package(wxWidgets REQUIRED base core adv aui net)
 	include(${wxWidgets_USE_FILE})
 else()
 	FetchContent_Declare(wxWidgets-custom
@@ -85,6 +85,8 @@ else()
 	set(wxUSE_DEBUGREPORT OFF)
 	set(wxUSE_STC OFF)
 	set(wxUSE_WEBVIEW OFF)
+	set(wxUSE_HTML OFF)
+	set(wxUSE_WXHTML_HELP OFF)
 	set(wxUSE_WAYLAND OFF)
 
 	set(wxBUILD_MONOLITHIC OFF)
@@ -120,6 +122,7 @@ set(QSPGUI_SOURCES
 	qspgui/initevent.cpp
 	qspgui/inputbox.cpp
 	qspgui/inputdlg.cpp
+	qspgui/linkevent.cpp
 	qspgui/listbox.cpp
 	qspgui/lite/lite_container.cpp
 	qspgui/msgdlg.cpp
@@ -158,7 +161,7 @@ else()
 endif()
 
 target_compile_definitions(qspgui PRIVATE _UNICODE)
-target_link_libraries(qspgui PRIVATE qsp wxbase wxcore wxadv wxaui wxnet wxhtml litehtml)
+target_link_libraries(qspgui PRIVATE qsp wxbase wxcore wxadv wxaui wxnet litehtml)
 
 # Installation
 
@@ -207,8 +210,8 @@ install(IMPORTED_RUNTIME_ARTIFACTS qspgui
 		BUNDLE DESTINATION .)
 
 if (NOT USE_INSTALLED_WX)
-	set_target_properties(wxbase wxcore wxadv wxaui wxhtml wxnet PROPERTIES INSTALL_RPATH "${INSTALL_RPATH}")
-	install(TARGETS wxbase wxcore wxadv wxaui wxhtml wxnet
+	set_target_properties(wxbase wxcore wxadv wxaui wxnet PROPERTIES INSTALL_RPATH "${INSTALL_RPATH}")
+	install(TARGETS wxbase wxcore wxadv wxaui wxnet
 			COMPONENT Libs
 			RUNTIME DESTINATION ${BINDIR}
 			LIBRARY DESTINATION ${RLIBDIR}

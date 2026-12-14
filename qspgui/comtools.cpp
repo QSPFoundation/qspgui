@@ -16,6 +16,7 @@
 */
 
 #include "comtools.h"
+#include <cstring>
 
 wxString QSPTools::GetBrowserURL(const wxString& url)
 {
@@ -63,18 +64,39 @@ wxString QSPTools::GetHexColor(const wxColour& color)
     return wxString::Format(wxT("%.2X%.2X%.2X"), (int)color.Red(), (int)color.Green(), (int)color.Blue());
 }
 
+namespace
+{
+    // The contents of these tags is not HTML, so their whitespaces are kept intact
+    wxString GetRawTextTagName(const wxString& tag)
+    {
+        static const char *const names[] = { "style", "script" };
+        for (const char *name : names)
+        {
+            size_t length = strlen(name);
+            if (tag.length() > length + 1 && tag.Mid(1, length).IsSameAs(name, false))
+            {
+                wxChar next = tag[length + 1];
+                if (next == wxT('>') || next == wxT('/') || wxIsspace(next)) return name;
+            }
+        }
+        return wxEmptyString;
+    }
+}
+
 wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
 {
     wxString::const_iterator i;
     wxChar ch, quote;
     wxString out;
-    size_t j, linepos = 0;
+    wxString rawTag;
+    size_t j, tagStart, linepos = 0;
     bool isLastSpace = true;
     for (i = str.begin(); i != str.end(); ++i)
     {
         switch (ch = *i)
         {
         case wxT('<'):
+            tagStart = out.length();
             quote = 0;
             while (i != str.end())
             {
@@ -131,6 +153,16 @@ wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
             }
             if (i == str.end()) return out;
             isLastSpace = true;
+            rawTag = GetRawTextTagName(out.Mid(tagStart));
+            if (!rawTag.IsEmpty())
+            {
+                size_t contentStart = (size_t)(i - str.begin()) + 1;
+                size_t closing = str.Lower().find(wxT("</") + rawTag, contentStart);
+                size_t contentEnd = (closing == wxString::npos ? str.length() : closing);
+                out << str.Mid(contentStart, contentEnd - contentStart);
+                if (closing == wxString::npos) return out;
+                i = str.begin() + (contentEnd - 1);
+            }
             break;
         case wxT(' '):
             if (isLastSpace)

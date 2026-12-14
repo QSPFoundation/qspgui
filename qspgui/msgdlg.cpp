@@ -71,8 +71,8 @@ void QSPMsgDlg::OnInitDialog(wxInitDialogEvent& WXUNUSED(event))
 {
     int deltaH = GetClientSize().GetHeight() - m_desc->GetSize().GetHeight();
     int deltaW = GetClientSize().GetWidth() - m_desc->GetSize().GetWidth();
-    int height = m_desc->GetInternalRepresentation()->GetHeight() + m_desc->GetCharHeight() + deltaH;
-    int width = m_desc->GetInternalRepresentation()->GetWidth() + deltaW;
+    int height = m_desc->GetContentSize().GetHeight() + m_desc->GetCharHeight() + deltaH;
+    int width = m_desc->GetContentSize().GetWidth() + deltaW;
     height = wxMin(wxMax(height, MinHeight), MaxHeight);
     width = wxMin(wxMax(width, MinWidth), MaxWidth);
     SetClientSize(width, height);
@@ -86,8 +86,8 @@ void QSPMsgDlg::OnLinkClicked(wxHtmlLinkEvent& event)
     if (info.GetEvent()->LeftUp())
     {
         href = info.GetHref();
-        if (href[0] == wxT('#'))
-            m_desc->LoadPage(href);
+        if (href.StartsWith(wxT("#")))
+            m_desc->ScrollToAnchor(href);
         else
             QSPTools::LaunchDefaultBrowser(href);
     }

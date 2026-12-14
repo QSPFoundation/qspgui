@@ -18,7 +18,7 @@ set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake/Modules)
 
@@ -105,9 +105,12 @@ else()
 	FetchContent_MakeAvailable(wxWidgets-custom)
 endif()
 
+include(build_litehtml/litehtml.cmake)
+
 configure_file(qspgui_config.h.cmakein qspgui_config.h @ONLY)
 
 set(QSPGUI_SOURCES
+	qspgui/animation.cpp
 	qspgui/animwin.cpp
 	qspgui/app.cpp
 	qspgui/callbacks_gui.cpp
@@ -118,6 +121,7 @@ set(QSPGUI_SOURCES
 	qspgui/inputbox.cpp
 	qspgui/inputdlg.cpp
 	qspgui/listbox.cpp
+	qspgui/lite/lite_container.cpp
 	qspgui/msgdlg.cpp
 	qspgui/textbox.cpp
 	qspgui/transhelper.cpp
@@ -154,7 +158,7 @@ else()
 endif()
 
 target_compile_definitions(qspgui PRIVATE _UNICODE)
-target_link_libraries(qspgui PRIVATE qsp wxbase wxcore wxadv wxaui wxnet wxhtml)
+target_link_libraries(qspgui PRIVATE qsp wxbase wxcore wxadv wxaui wxnet wxhtml litehtml)
 
 # Installation
 

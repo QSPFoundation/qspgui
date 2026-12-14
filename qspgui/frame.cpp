@@ -1135,9 +1135,9 @@ void QSPFrame::OnLinkClicked(wxHtmlLinkEvent& event)
         if (href.StartsWith(wxT("#")))
         {
             if (event.GetId() == m_desc->GetId())
-                m_desc->LoadPage(href);
+                m_desc->ScrollToAnchor(href);
             else
-                m_vars->LoadPage(href);
+                m_vars->ScrollToAnchor(href);
         }
         else if (href.Upper().StartsWith(wxT("EXEC:")))
         {

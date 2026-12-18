@@ -16,7 +16,6 @@
 */
 
 #include "comtools.h"
-#include <cstring>
 
 wxString QSPTools::GetBrowserURL(const wxString& url)
 {
@@ -66,20 +65,20 @@ wxString QSPTools::GetHexColor(const wxColour& color)
 
 namespace
 {
-    // The contents of these tags is not HTML, so their whitespaces are kept intact
-    wxString GetRawTextTagName(const wxString& tag)
+    bool IsTagName(wxString::const_iterator it, wxString::const_iterator end, const wxChar *name)
     {
-        static const char *const names[] = { "style", "script" };
-        for (const char *name : names)
-        {
-            size_t length = strlen(name);
-            if (tag.length() > length + 1 && tag.Mid(1, length).IsSameAs(name, false))
-            {
-                wxChar next = tag[length + 1];
-                if (next == wxT('>') || next == wxT('/') || wxIsspace(next)) return name;
-            }
-        }
-        return wxEmptyString;
+        for (; *name; ++name, ++it)
+            if (it == end || (wxChar)wxTolower(*it) != *name) return false;
+        return it == end || *it == wxT('>') || *it == wxT('/') || wxIsspace(*it);
+    }
+
+    // The contents of these tags is not HTML, so their whitespaces are kept intact
+    const wxChar *GetRawTextTagName(wxString::const_iterator it, wxString::const_iterator end)
+    {
+        static const wxChar *const names[] = { wxT("style"), wxT("script") };
+        for (const wxChar *name : names)
+            if (IsTagName(it, end, name)) return name;
+        return NULL;
     }
 }
 
@@ -88,15 +87,15 @@ wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
     wxString::const_iterator i;
     wxChar ch, quote;
     wxString out;
-    wxString rawTag;
-    size_t j, tagStart, linepos = 0;
+    const wxChar *rawTag;
+    size_t j, linepos = 0;
     bool isLastSpace = true;
     for (i = str.begin(); i != str.end(); ++i)
     {
         switch (ch = *i)
         {
         case wxT('<'):
-            tagStart = out.length();
+            rawTag = GetRawTextTagName(i + 1, str.end());
             quote = 0;
             while (i != str.end())
             {
@@ -153,15 +152,18 @@ wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
             }
             if (i == str.end()) return out;
             isLastSpace = true;
-            rawTag = GetRawTextTagName(out.Mid(tagStart));
-            if (!rawTag.IsEmpty())
+            if (rawTag)
             {
-                size_t contentStart = (size_t)(i - str.begin()) + 1;
-                size_t closing = str.Lower().find(wxT("</") + rawTag, contentStart);
-                size_t contentEnd = (closing == wxString::npos ? str.length() : closing);
-                out << str.Mid(contentStart, contentEnd - contentStart);
-                if (closing == wxString::npos) return out;
-                i = str.begin() + (contentEnd - 1);
+                wxString::const_iterator contentStart = i + 1;
+                for (++i; i != str.end(); ++i)
+                {
+                    if (*i != wxT('<')) continue;
+                    wxString::const_iterator next = i + 1;
+                    if (next != str.end() && *next == wxT('/') && IsTagName(next + 1, str.end(), rawTag)) break;
+                }
+                out.append(contentStart, i);
+                if (i == str.end()) return out;
+                --i;
             }
             break;
         case wxT(' '):

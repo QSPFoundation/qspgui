@@ -161,7 +161,7 @@ wxString QSPListBox::GetItemHtml(size_t n) const
     if (m_toShowNums && n < 9)
         cells << wxString::Format(wxT("<td>[%d]</td>"), (int)(n + 1));
     if (!m_images[n].IsEmpty())
-        cells << wxT("<td><img src=\"") << m_images[n] << wxT("\"></td>");
+        cells << wxT("<td class=\"icon\"><img src=\"") << m_images[n] << wxT("\"></td>");
     cells << wxT("<td width=\"100%\">") << text << wxT("</td>");
     return wxT("<table cellspacing=\"4\" cellpadding=\"0\"><tr>") + cells + wxT("</tr></table>");
 }
@@ -181,7 +181,7 @@ litehtml::document *QSPListBox::GetDocument(size_t n, bool isSelected) const
             wxT("body{margin:0;color:#%s}")
             wxT("a{color:#%s}")
             wxT("a.plain{text-decoration:none}")
-            wxT("th{text-align:center}")
+            wxT("td.icon img{display:block}")
             wxT("hr{color:gray}"),
             QSPTools::GetHexColor(color), QSPTools::GetHexColor(isSelected ? color : m_linkColor)));
         item.document = litehtml::document::createFromString(GetItemHtml(n).utf8_string(), &m_container,

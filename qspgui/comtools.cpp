@@ -63,11 +63,31 @@ wxString QSPTools::GetHexColor(const wxColour& color)
     return wxString::Format(wxT("%.2X%.2X%.2X"), (int)color.Red(), (int)color.Green(), (int)color.Blue());
 }
 
+namespace
+{
+    bool IsTagName(wxString::const_iterator it, wxString::const_iterator end, const wxChar *name)
+    {
+        for (; *name; ++name, ++it)
+            if (it == end || (wxChar)wxTolower(*it) != *name) return false;
+        return it == end || *it == wxT('>') || *it == wxT('/') || wxIsspace(*it);
+    }
+
+    // The contents of these tags is not HTML, so their whitespaces are kept intact
+    const wxChar *GetRawTextTagName(wxString::const_iterator it, wxString::const_iterator end)
+    {
+        static const wxChar *const names[] = { wxT("style"), wxT("script") };
+        for (const wxChar *name : names)
+            if (IsTagName(it, end, name)) return name;
+        return NULL;
+    }
+}
+
 wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
 {
     wxString::const_iterator i;
     wxChar ch, quote;
     wxString out;
+    const wxChar *rawTag;
     size_t j, linepos = 0;
     bool isLastSpace = true;
     for (i = str.begin(); i != str.end(); ++i)
@@ -75,6 +95,7 @@ wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
         switch (ch = *i)
         {
         case wxT('<'):
+            rawTag = GetRawTextTagName(i + 1, str.end());
             quote = 0;
             while (i != str.end())
             {
@@ -131,6 +152,19 @@ wxString QSPTools::HtmlizeWhitespaces(const wxString& str)
             }
             if (i == str.end()) return out;
             isLastSpace = true;
+            if (rawTag)
+            {
+                wxString::const_iterator contentStart = i + 1;
+                for (++i; i != str.end(); ++i)
+                {
+                    if (*i != wxT('<')) continue;
+                    wxString::const_iterator next = i + 1;
+                    if (next != str.end() && *next == wxT('/') && IsTagName(next + 1, str.end(), rawTag)) break;
+                }
+                out.append(contentStart, i);
+                if (i == str.end()) return out;
+                --i;
+            }
             break;
         case wxT(' '):
             if (isLastSpace)

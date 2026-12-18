@@ -19,22 +19,24 @@
     #define TEXTBOX_H
 
     #include <wx/wx.h>
-    #include <wx/fontmap.h>
-    #include <wx/html/htmlwin.h>
+    #include <wx/scrolwin.h>
+    #include "lite/lite_container.h"
     #include "pathprovider.h"
+    #include "linkevent.h"
 
-    class QSPTextBox : public wxHtmlWindow
+    // Shows the HTML text with litehtml, links are reported as QSPLinkEvent
+    class QSPTextBox : public wxScrolledCanvas, private QSPLiteHost
     {
-        DECLARE_CLASS(QSPTextBox)
-        DECLARE_EVENT_TABLE()
     public:
         // C-tors / D-tor
         QSPTextBox(wxWindow *parent, wxWindowID id);
+        ~QSPTextBox() override;
 
         // Methods
         void RefreshUI();
         void LoadBackImage(const wxString& imagePath);
-        void SetPathProvider(PathProvider *provider) { m_pathProvider = provider; }
+        void SetPathProvider(PathProvider *provider);
+        void ScrollToAnchor(const wxString& anchor);
 
         // Accessors
         void SetIsHtml(bool isHtml);
@@ -43,31 +45,50 @@
         wxFont GetTextFont() const { return m_font; }
         wxString GetText() const { return m_text; }
         void SetLinkColor(const wxColour& clr);
-        const wxColour& GetLinkColor() const { return m_Parser->GetLinkColor(); }
-        void SetBackgroundImage(const wxBitmap& bmpBg);
+        const wxColour& GetLinkColor() const { return m_linkColor; }
+        wxSize GetContentSize() const;
+
+        void ScrollWindow(int dx, int dy, const wxRect *rect = NULL) override;
     protected:
+        // QSPLiteHost
+        void OnLinkClicked(const wxString& href) override;
+        void OnCursorChanged(bool isLink) override;
+        litehtml::position GetViewport() const override;
+
         // Internal methods
+        double GetScale() const;
+        wxPoint ToDocument(const wxPoint& pos) const;
+        void LayoutDocument();
         void CalcImageSize();
-        virtual wxHtmlOpeningStatus OnHTMLOpeningURL(wxHtmlURLType type, const wxString& url, wxString *redirect) const;
+        void UpdateAnimationTimer();
 
         // Events
+        void OnPaint(wxPaintEvent& event);
         void OnSize(wxSizeEvent& event);
-        void OnEraseBackground(wxEraseEvent& event);
-        void OnKeyUp(wxKeyEvent& event);
+        void OnMouseMove(wxMouseEvent& event);
+        void OnMouseDown(wxMouseEvent& event);
+        void OnMouseUp(wxMouseEvent& event);
+        void OnMouseLeave(wxMouseEvent& event);
         void OnMouseWheel(wxMouseEvent& event);
-        void OnMouseClick(wxMouseEvent& event);
+        void OnKeyUp(wxKeyEvent& event);
+        void OnDPIChanged(wxDPIChangedEvent& event);
+        void OnAnimationTimer(wxTimerEvent& event);
 
         // Fields
+        QSPLiteContainer m_container;
+        litehtml::document::ptr m_document;
         PathProvider *m_pathProvider;
         bool m_toUseHtml;
-        wxString m_outFormat;
         wxString m_imagePath;
         wxFont m_font;
         wxString m_text;
+        wxColour m_linkColor;
+        int m_layoutWidth;
         wxBitmap m_bmpBg;
         wxBitmap m_bmpRealBg;
         int m_posX;
         int m_posY;
+        wxTimer m_animationTimer;
     };
 
 #endif

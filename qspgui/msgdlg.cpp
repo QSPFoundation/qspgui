@@ -21,7 +21,7 @@
 wxIMPLEMENT_CLASS(QSPMsgDlg, wxDialog);
 
 BEGIN_EVENT_TABLE(QSPMsgDlg, wxDialog)
-    EVT_HTML_LINK_CLICKED(ID_MSG_DESC, QSPMsgDlg::OnLinkClicked)
+    EVT_QSP_LINK_CLICKED(ID_MSG_DESC, QSPMsgDlg::OnLinkClicked)
     EVT_INIT_DIALOG(QSPMsgDlg::OnInitDialog)
 END_EVENT_TABLE()
 
@@ -71,26 +71,19 @@ void QSPMsgDlg::OnInitDialog(wxInitDialogEvent& WXUNUSED(event))
 {
     int deltaH = GetClientSize().GetHeight() - m_desc->GetSize().GetHeight();
     int deltaW = GetClientSize().GetWidth() - m_desc->GetSize().GetWidth();
-    int height = m_desc->GetInternalRepresentation()->GetHeight() + m_desc->GetCharHeight() + deltaH;
-    int width = m_desc->GetInternalRepresentation()->GetWidth() + deltaW;
+    int height = m_desc->GetContentSize().GetHeight() + m_desc->GetCharHeight() + deltaH;
+    int width = m_desc->GetContentSize().GetWidth() + deltaW;
     height = wxMin(wxMax(height, MinHeight), MaxHeight);
     width = wxMin(wxMax(width, MinWidth), MaxWidth);
     SetClientSize(width, height);
     Center();
 }
 
-void QSPMsgDlg::OnLinkClicked(wxHtmlLinkEvent& event)
+void QSPMsgDlg::OnLinkClicked(QSPLinkEvent& event)
 {
-    wxString href;
-    wxHtmlLinkInfo info(event.GetLinkInfo());
-    if (info.GetEvent()->LeftUp())
-    {
-        href = info.GetHref();
-        if (href[0] == wxT('#'))
-            m_desc->LoadPage(href);
-        else
-            QSPTools::LaunchDefaultBrowser(href);
-    }
+    wxString href(event.GetHref());
+    if (href.StartsWith(wxT("#")))
+        m_desc->ScrollToAnchor(href);
     else
-        event.Skip();
+        QSPTools::LaunchDefaultBrowser(href);
 }

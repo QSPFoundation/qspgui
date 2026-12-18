@@ -18,7 +18,7 @@ set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake/Modules)
 
@@ -56,7 +56,7 @@ FetchContent_Declare(qsp-custom
 FetchContent_MakeAvailable(qsp-custom)
 
 if (USE_INSTALLED_WX)
-	find_package(wxWidgets REQUIRED base core adv aui html net)
+	find_package(wxWidgets REQUIRED base core adv aui net)
 	include(${wxWidgets_USE_FILE})
 else()
 	FetchContent_Declare(wxWidgets-custom
@@ -85,6 +85,8 @@ else()
 	set(wxUSE_DEBUGREPORT OFF)
 	set(wxUSE_STC OFF)
 	set(wxUSE_WEBVIEW OFF)
+	set(wxUSE_HTML OFF)
+	set(wxUSE_WXHTML_HELP OFF)
 	set(wxUSE_WAYLAND OFF)
 
 	set(wxBUILD_MONOLITHIC OFF)
@@ -105,9 +107,12 @@ else()
 	FetchContent_MakeAvailable(wxWidgets-custom)
 endif()
 
+include(build_litehtml/litehtml.cmake)
+
 configure_file(qspgui_config.h.cmakein qspgui_config.h @ONLY)
 
 set(QSPGUI_SOURCES
+	qspgui/animation.cpp
 	qspgui/animwin.cpp
 	qspgui/app.cpp
 	qspgui/callbacks_gui.cpp
@@ -117,7 +122,9 @@ set(QSPGUI_SOURCES
 	qspgui/initevent.cpp
 	qspgui/inputbox.cpp
 	qspgui/inputdlg.cpp
+	qspgui/linkevent.cpp
 	qspgui/listbox.cpp
+	qspgui/lite/lite_container.cpp
 	qspgui/msgdlg.cpp
 	qspgui/textbox.cpp
 	qspgui/transhelper.cpp
@@ -154,7 +161,7 @@ else()
 endif()
 
 target_compile_definitions(qspgui PRIVATE _UNICODE)
-target_link_libraries(qspgui PRIVATE qsp wxbase wxcore wxadv wxaui wxnet wxhtml)
+target_link_libraries(qspgui PRIVATE qsp wxbase wxcore wxadv wxaui wxnet litehtml)
 
 # Installation
 
@@ -203,8 +210,8 @@ install(IMPORTED_RUNTIME_ARTIFACTS qspgui
 		BUNDLE DESTINATION .)
 
 if (NOT USE_INSTALLED_WX)
-	set_target_properties(wxbase wxcore wxadv wxaui wxhtml wxnet PROPERTIES INSTALL_RPATH "${INSTALL_RPATH}")
-	install(TARGETS wxbase wxcore wxadv wxaui wxhtml wxnet
+	set_target_properties(wxbase wxcore wxadv wxaui wxnet PROPERTIES INSTALL_RPATH "${INSTALL_RPATH}")
+	install(TARGETS wxbase wxcore wxadv wxaui wxnet
 			COMPONENT Libs
 			RUNTIME DESTINATION ${BINDIR}
 			LIBRARY DESTINATION ${RLIBDIR}

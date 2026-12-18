@@ -61,8 +61,8 @@ BEGIN_EVENT_TABLE(QSPFrame, wxFrame)
     EVT_MENU(ID_VOLUME100, QSPFrame::OnVolume)
     EVT_MENU(ID_CHECKUPDATES, QSPFrame::OnCheckUpdates)
     EVT_MENU(wxID_ABOUT, QSPFrame::OnAbout)
-    EVT_HTML_LINK_CLICKED(ID_MAINDESC, QSPFrame::OnLinkClicked)
-    EVT_HTML_LINK_CLICKED(ID_VARSDESC, QSPFrame::OnLinkClicked)
+    EVT_QSP_LINK_CLICKED(ID_MAINDESC, QSPFrame::OnLinkClicked)
+    EVT_QSP_LINK_CLICKED(ID_VARSDESC, QSPFrame::OnLinkClicked)
     EVT_LISTBOX(ID_OBJECTS, QSPFrame::OnObjectChange)
     EVT_LISTBOX(ID_ACTIONS, QSPFrame::OnActionChange)
     EVT_LISTBOX_DCLICK(ID_ACTIONS, QSPFrame::OnActionDblClick)
@@ -1125,31 +1125,24 @@ void QSPFrame::OnAbout(wxCommandEvent& WXUNUSED(event))
     wxAboutBox(info, this);
 }
 
-void QSPFrame::OnLinkClicked(wxHtmlLinkEvent& event)
+void QSPFrame::OnLinkClicked(QSPLinkEvent& event)
 {
-    wxString href;
-    wxHtmlLinkInfo info(event.GetLinkInfo());
-    if (info.GetEvent()->LeftUp())
+    wxString href(event.GetHref());
+    if (href.StartsWith(wxT("#")))
     {
-        href = info.GetHref();
-        if (href.StartsWith(wxT("#")))
-        {
-            if (event.GetId() == m_desc->GetId())
-                m_desc->LoadPage(href);
-            else
-                m_vars->LoadPage(href);
-        }
-        else if (href.Upper().StartsWith(wxT("EXEC:")))
-        {
-            wxString string = href.Mid(5);
-            if (m_toProcessEvents && !QSPExecString(qspStringFromLen(string.c_str(), string.Length()), QSP_TRUE))
-                ShowError();
-        }
+        if (event.GetId() == m_desc->GetId())
+            m_desc->ScrollToAnchor(href);
         else
-            QSPTools::LaunchDefaultBrowser(href);
+            m_vars->ScrollToAnchor(href);
+    }
+    else if (href.Upper().StartsWith(wxT("EXEC:")))
+    {
+        wxString string = href.Mid(5);
+        if (m_toProcessEvents && !QSPExecString(qspStringFromLen(string.c_str(), string.Length()), QSP_TRUE))
+            ShowError();
     }
     else
-        event.Skip();
+        QSPTools::LaunchDefaultBrowser(href);
 }
 
 void QSPFrame::OnObjectChange(wxCommandEvent& event)

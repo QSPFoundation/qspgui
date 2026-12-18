@@ -181,7 +181,7 @@
         void OnVolume(wxCommandEvent& event);
         void OnCheckUpdates(wxCommandEvent& event);
         void OnAbout(wxCommandEvent& event);
-        void OnLinkClicked(wxHtmlLinkEvent& event);
+        void OnLinkClicked(QSPLinkEvent& event);
         void OnObjectChange(wxCommandEvent& event);
         void OnActionChange(wxCommandEvent& event);
         void OnActionDblClick(wxCommandEvent& event);

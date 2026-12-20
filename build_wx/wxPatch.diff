@@ -13,6 +13,23 @@ index e673fa9928..f2338e1141 100644
  private:
      // True if we need to show the next frame after painting the current one.
      bool m_needToShowNextFrame = false;
+diff --git a/include/wx/gtk/private/gtk2-compat.h b/include/wx/gtk/private/gtk2-compat.h
+index 5f3db10ee1..731b534a6c 100644
+--- a/include/wx/gtk/private/gtk2-compat.h
++++ b/include/wx/gtk/private/gtk2-compat.h
+@@ -468,6 +468,12 @@ static inline GtkWidget* wx_gtk_tree_view_column_get_button(GtkTreeViewColumn* t
+ }
+ #define gtk_tree_view_column_get_button wx_gtk_tree_view_column_get_button
+ 
++static inline GtkWidget* wx_gtk_menu_shell_get_selected_item(GtkMenuShell* menu_shell)
++{
++    return menu_shell->active_menu_item;
++}
++#define gtk_menu_shell_get_selected_item wx_gtk_menu_shell_get_selected_item
++
+ static inline GtkWidget* wx_gtk_box_new(GtkOrientation orientation, gint spacing)
+ {
+     GtkWidget* widget;
 diff --git a/include/wx/htmllbox.h b/include/wx/htmllbox.h
 index 969f32c304..c81987e328 100644
 --- a/include/wx/htmllbox.h
@@ -178,6 +195,62 @@ index 864154707d..cab8f6ec28 100644
      {
          m_targetWindow->ScrollWindow(dx, dy, GetScrollRect());
      }
+diff --git a/src/gtk/window.cpp b/src/gtk/window.cpp
+index 017d7b322b..e2ca62bc4b 100644
+--- a/src/gtk/window.cpp
++++ b/src/gtk/window.cpp
+@@ -6837,6 +6837,28 @@ void wxPopupMenuPositionCallback( GtkMenu *menu,
+ }
+ }
+ 
++extern "C" {
++// Called for the first button release after the menu was shown while a mouse
++// button was down. GTK keeps the menu after a release that comes soon after
++// the press, but takes a later one for the end of choosing an item by "press,
++// drag, release" and closes the menu unless the release is over the
++// highlighted item: ignore such a release instead.
++static gboolean
++wxgtk_popup_menu_button_release(GtkWidget* widget, GdkEventButton* event, gpointer data)
++{
++    g_signal_handlers_disconnect_by_func(widget,
++        (gpointer)wxgtk_popup_menu_button_release, data);
++
++    // 500 ms is MENU_SHELL_TIMEOUT of GTK
++    const guint32 activateTime = GPOINTER_TO_UINT(data);
++    if (activateTime != GDK_CURRENT_TIME && event->time - activateTime <= 500)
++        return FALSE;
++
++    GtkWidget* const item = gtk_get_event_widget(reinterpret_cast<GdkEvent*>(event));
++    return item == nullptr || item != gtk_menu_shell_get_selected_item(GTK_MENU_SHELL(widget));
++}
++}
++
+ bool wxWindowGTK::DoPopupMenu( wxMenu *menu, int x, int y )
+ {
+     wxCHECK_MSG( m_widget != nullptr, false, wxT("invalid window") );
+@@ -6938,11 +6960,22 @@ bool wxWindowGTK::DoPopupMenu( wxMenu *menu, int x, int y )
+         return false;
+     }
+ 
++    // Don't let the release of a mouse button that is down now close the menu.
++    if (wxGetMouseState().ButtonIsDown(wxMOUSE_BTN_ANY))
++    {
++        g_signal_connect(menu->m_menu, "button-release-event",
++            G_CALLBACK(wxgtk_popup_menu_button_release),
++            GUINT_TO_POINTER(gtk_get_current_event_time()));
++    }
++
+     while (menu->m_popupShown)
+     {
+         gtk_main_iteration();
+     }
+ 
++    g_signal_handlers_disconnect_matched(menu->m_menu, G_SIGNAL_MATCH_FUNC,
++        0, 0, nullptr, (gpointer)wxgtk_popup_menu_button_release, nullptr);
++
+     return true;
+ }
+ 
 diff --git a/src/html/htmlwin.cpp b/src/html/htmlwin.cpp
 index 2998ce153c..242f0f6d3d 100644
 --- a/src/html/htmlwin.cpp
